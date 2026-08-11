@@ -1,0 +1,92 @@
+{
+  "_id": "audioDeEnDefaultSdrMkv",
+  "name": "TEST — Audio DE/EN + German default (SDR MKV only)",
+  "priority": 2,
+  "description": "Native Tdarr 2.85.01 one-time audio cleanup. Keeps explicitly tagged German/English audio, orders German first, and marks the first German audio track as default. No video encoding and no subtitle removal.",
+  "tags": "audio,mkv,sdr,de,en,no-legacy,test",
+  "flowPlugins": [
+    {
+      "name": "Input File", "sourceRepo": "Community", "pluginName": "inputFile", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "input", "position": { "x": 0, "y": 0 }
+    },
+    {
+      "name": "HDR / DoVi safety gate — skip", "sourceRepo": "Community", "pluginName": "checkHdr", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "hdrGate", "position": { "x": 240, "y": 0 }
+    },
+    {
+      "name": "Skipped: HDR or Dolby Vision", "sourceRepo": "Community", "pluginName": "comment", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "hdrEnd", "position": { "x": 480, "y": -120 }
+    },
+    {
+      "name": "Select resolution tier", "sourceRepo": "Community", "pluginName": "checkVideoResolution", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "resolutionGate", "position": { "x": 480, "y": 0 }
+    },
+    {
+      "name": "Skipped: source resolution above 1080p", "sourceRepo": "Community", "pluginName": "comment", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "highResolutionEnd", "position": { "x": 720, "y": 216 }
+    },
+    {
+      "name": "Container already MKV?", "sourceRepo": "Community", "pluginName": "checkFileExtension", "version": "1.0.0", "inputsDB": { "extensions": "mkv" }, "fpEnabled": true, "id": "mkvCheck", "position": { "x": 720, "y": 0 }
+    },
+    {
+      "name": "Skipped: run video/MKV Flow first", "sourceRepo": "Community", "pluginName": "comment", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "nonMkvEnd", "position": { "x": 960, "y": -120 }
+    },
+    {
+      "name": "Begin audio-only remux", "sourceRepo": "Community", "pluginName": "ffmpegCommandStart", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "begin", "position": { "x": 960, "y": 0 }
+    },
+    {
+      "name": "Remove explicitly non-DE/EN audio", "sourceRepo": "Community", "pluginName": "ffmpegCommandRemoveStreamByProperty", "version": "1.0.0", "inputsDB": { "codecType": "audio", "propertyToCheck": "tags.language", "valuesToRemove": "deu,ger,de,eng,en", "condition": "not_includes" }, "fpEnabled": true, "id": "removeOtherAudio", "position": { "x": 1200, "y": 0 }
+    },
+    {
+      "name": "Force one safe remux pass", "sourceRepo": "Community", "pluginName": "ffmpegCommandRorderStreams", "version": "1.0.0", "inputsDB": { "processOrder": "streamTypes", "languages": "", "channels": "", "codecs": "", "streamTypes": "audio,video,subtitle" }, "fpEnabled": true, "id": "forceRemuxOrder", "position": { "x": 1440, "y": 0 }
+    },
+    {
+      "name": "Order: German, English, surround then stereo", "sourceRepo": "Community", "pluginName": "ffmpegCommandRorderStreams", "version": "1.0.0", "inputsDB": { "processOrder": "channels,languages,streamTypes", "languages": "deu,ger,de,eng,en", "channels": "7.1,5.1,2,1", "codecs": "", "streamTypes": "video,audio,subtitle" }, "fpEnabled": true, "id": "finalOrder", "position": { "x": 1680, "y": 0 }
+    },
+    {
+      "name": "Set first audio (German) as default", "sourceRepo": "Community", "pluginName": "ffmpegCommandCustomArguments", "version": "1.0.0", "inputsDB": { "inputArguments": "", "outputArguments": "-disposition:a 0 -disposition:a:0 default" }, "fpEnabled": true, "id": "setDefaultAudio", "position": { "x": 1920, "y": 0 }
+    },
+    {
+      "name": "Execute audio-only remux", "sourceRepo": "Community", "pluginName": "ffmpegCommandExecute", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "execute", "position": { "x": 2160, "y": 0 }
+    },
+    {
+      "name": "Validate output size", "sourceRepo": "Community", "pluginName": "compareFileSizeRatio", "version": "2.0.0", "inputsDB": { "greaterThan": "15", "lessThan": "105" }, "fpEnabled": true, "id": "sizeCheck", "position": { "x": 2400, "y": 0 }
+    },
+    {
+      "name": "Validate output duration", "sourceRepo": "Community", "pluginName": "compareFileDurationRatio", "version": "1.0.0", "inputsDB": { "greaterThan": "95", "lessThan": "102" }, "fpEnabled": true, "id": "durationCheck", "position": { "x": 2640, "y": 0 }
+    },
+    {
+      "name": "Replace original after validation", "sourceRepo": "Community", "pluginName": "replaceOriginalFile", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "replaceOriginal", "position": { "x": 2880, "y": 0 }
+    },
+    {
+      "name": "Success: DE/EN audio normalised", "sourceRepo": "Community", "pluginName": "comment", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "success", "position": { "x": 3120, "y": 0 }
+    },
+    {
+      "name": "Rejected — keep original", "sourceRepo": "Community", "pluginName": "setWorkingFile", "version": "1.0.0", "inputsDB": {}, "fpEnabled": true, "id": "reject", "position": { "x": 2640, "y": 144 }
+    }
+  ],
+  "flowEdges": [
+    { "source": "input", "sourceHandle": "1", "target": "hdrGate", "targetHandle": null, "id": "e1" },
+    { "source": "hdrGate", "sourceHandle": "1", "target": "hdrEnd", "targetHandle": null, "id": "e2" },
+    { "source": "hdrGate", "sourceHandle": "2", "target": "resolutionGate", "targetHandle": null, "id": "e3" },
+    { "source": "resolutionGate", "sourceHandle": "1", "target": "mkvCheck", "targetHandle": null, "id": "e4" },
+    { "source": "resolutionGate", "sourceHandle": "2", "target": "mkvCheck", "targetHandle": null, "id": "e5" },
+    { "source": "resolutionGate", "sourceHandle": "3", "target": "mkvCheck", "targetHandle": null, "id": "e6" },
+    { "source": "resolutionGate", "sourceHandle": "4", "target": "mkvCheck", "targetHandle": null, "id": "e7" },
+    { "source": "resolutionGate", "sourceHandle": "5", "target": "highResolutionEnd", "targetHandle": null, "id": "e8" },
+    { "source": "resolutionGate", "sourceHandle": "6", "target": "highResolutionEnd", "targetHandle": null, "id": "e9" },
+    { "source": "resolutionGate", "sourceHandle": "7", "target": "highResolutionEnd", "targetHandle": null, "id": "e10" },
+    { "source": "resolutionGate", "sourceHandle": "8", "target": "highResolutionEnd", "targetHandle": null, "id": "e11" },
+    { "source": "resolutionGate", "sourceHandle": "9", "target": "highResolutionEnd", "targetHandle": null, "id": "e12" },
+    { "source": "mkvCheck", "sourceHandle": "1", "target": "begin", "targetHandle": null, "id": "e13" },
+    { "source": "mkvCheck", "sourceHandle": "2", "target": "nonMkvEnd", "targetHandle": null, "id": "e14" },
+    { "source": "begin", "sourceHandle": "1", "target": "removeOtherAudio", "targetHandle": null, "id": "e15" },
+    { "source": "removeOtherAudio", "sourceHandle": "1", "target": "forceRemuxOrder", "targetHandle": null, "id": "e16" },
+    { "source": "forceRemuxOrder", "sourceHandle": "1", "target": "finalOrder", "targetHandle": null, "id": "e17" },
+    { "source": "finalOrder", "sourceHandle": "1", "target": "setDefaultAudio", "targetHandle": null, "id": "e18" },
+    { "source": "setDefaultAudio", "sourceHandle": "1", "target": "execute", "targetHandle": null, "id": "e19" },
+    { "source": "execute", "sourceHandle": "1", "target": "sizeCheck", "targetHandle": null, "id": "e20" },
+    { "source": "sizeCheck", "sourceHandle": "1", "target": "durationCheck", "targetHandle": null, "id": "e21" },
+    { "source": "sizeCheck", "sourceHandle": "2", "target": "reject", "targetHandle": null, "id": "e22" },
+    { "source": "sizeCheck", "sourceHandle": "3", "target": "reject", "targetHandle": null, "id": "e23" },
+    { "source": "durationCheck", "sourceHandle": "1", "target": "replaceOriginal", "targetHandle": null, "id": "e24" },
+    { "source": "durationCheck", "sourceHandle": "2", "target": "reject", "targetHandle": null, "id": "e25" },
+    { "source": "durationCheck", "sourceHandle": "3", "target": "reject", "targetHandle": null, "id": "e26" },
+    { "source": "replaceOriginal", "sourceHandle": "1", "target": "success", "targetHandle": null, "id": "e27" }
+  ]
+}

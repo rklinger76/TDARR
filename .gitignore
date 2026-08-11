@@ -1,0 +1,10 @@
+# Local test media and comparisons – never publish media files.
+*.mkv
+*.m4v
+*.mp4
+*.mov
+vergleich/
+
+# macOS / local editor state
+.DS_Store
+.vscode/

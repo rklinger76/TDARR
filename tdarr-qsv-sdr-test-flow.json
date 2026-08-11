@@ -1,0 +1,408 @@
+{
+  "_id": "qsvSdrMain10TestP630",
+  "name": "TEST — SDR to HEVC Main10 MKV (Intel UHD P630 / QSV only)",
+  "priority": 1,
+  "description": "Native Tdarr 2.85.01 Flow for an Intel UHD P630. HDR files are skipped before any processing; successful, validated output replaces the original file.",
+  "tags": "qsv,hevc,mkv,sdr,test,no-legacy",
+  "flowPlugins": [
+    {
+      "name": "Input File",
+      "sourceRepo": "Community",
+      "pluginName": "inputFile",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "input",
+      "position": { "x": 0, "y": 0 }
+    },
+    {
+      "name": "HDR / DoVi safety gate — skip",
+      "sourceRepo": "Community",
+      "pluginName": "checkHdr",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "hdrGate",
+      "position": { "x": 216, "y": -84 }
+    },
+    {
+      "name": "Skipped: HDR or Dolby Vision",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "hdrEnd",
+      "position": { "x": 456, "y": -156 }
+    },
+    {
+      "name": "Check Intel HEVC QSV",
+      "sourceRepo": "Community",
+      "pluginName": "checkNodeHardwareEncoder",
+      "version": "1.0.0",
+      "inputsDB": { "hardwareEncoder": "hevc_qsv" },
+      "fpEnabled": true,
+      "id": "qsvCheck",
+      "position": { "x": 456, "y": 0 }
+    },
+    {
+      "name": "Skipped: hevc_qsv unavailable",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "qsvEnd",
+      "position": { "x": 696, "y": 72 }
+    },
+    {
+      "name": "Already HEVC?",
+      "sourceRepo": "Community",
+      "pluginName": "checkVideoCodec",
+      "version": "1.0.0",
+      "inputsDB": { "codec": "hevc" },
+      "fpEnabled": true,
+      "id": "hevcCheck",
+      "position": { "x": 696, "y": 0 }
+    },
+    {
+      "name": "Container MKV?",
+      "sourceRepo": "Community",
+      "pluginName": "checkFileExtension",
+      "version": "1.0.0",
+      "inputsDB": { "extensions": "mkv" },
+      "fpEnabled": true,
+      "id": "mkvCheck",
+      "position": { "x": 936, "y": -72 }
+    },
+    {
+      "name": "Skipped: already HEVC in MKV",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "hevcMkvEnd",
+      "position": { "x": 1176, "y": -156 }
+    },
+    {
+      "name": "Begin HEVC remux to MKV",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandStart",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "remuxBegin",
+      "position": { "x": 1176, "y": -72 }
+    },
+    {
+      "name": "Subtitles: has mov_text?",
+      "sourceRepo": "Community",
+      "pluginName": "checkStreamProperty",
+      "version": "1.0.0",
+      "inputsDB": {
+        "streamType": "subtitle",
+        "propertyToCheck": "codec_name",
+        "valuesToMatch": "mov_text",
+        "condition": "includes"
+      },
+      "fpEnabled": true,
+      "id": "remuxSubtitleCheck",
+      "position": { "x": 1416, "y": -72 }
+    },
+    {
+      "name": "Subtitles: bitmap subtitle also present?",
+      "sourceRepo": "Community",
+      "pluginName": "checkStreamProperty",
+      "version": "1.0.0",
+      "inputsDB": {
+        "streamType": "subtitle",
+        "propertyToCheck": "codec_name",
+        "valuesToMatch": "hdmv_pgs_subtitle,dvd_subtitle,xsub",
+        "condition": "includes"
+      },
+      "fpEnabled": true,
+      "id": "bitmapSubtitleCheck",
+      "position": { "x": 1656, "y": -72 }
+    },
+    {
+      "name": "Skip: mixed text and bitmap subtitles — preserve source",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "mixedSubtitleEnd",
+      "position": { "x": 1896, "y": -156 }
+    },
+    {
+      "name": "Set container: MKV (convert mov_text to SRT)",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandSetContainer",
+      "version": "1.0.0",
+      "inputsDB": { "container": "mkv", "forceConform": "false" },
+      "fpEnabled": true,
+      "id": "mkvText",
+      "position": { "x": 2136, "y": -72 }
+    },
+    {
+      "name": "Select resolution tier",
+      "sourceRepo": "Community",
+      "pluginName": "checkVideoResolution",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "resolutionGate",
+      "position": { "x": 936, "y": 0 }
+    },
+    {
+      "name": "Container MKV for smaller source?",
+      "sourceRepo": "Community",
+      "pluginName": "checkFileExtension",
+      "version": "1.0.0",
+      "inputsDB": { "extensions": "mkv" },
+      "fpEnabled": true,
+      "id": "smallMkvCheck",
+      "position": { "x": 1176, "y": -324 }
+    },
+    {
+      "name": "Skipped: smaller source already in MKV",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "smallMkvEnd",
+      "position": { "x": 1416, "y": -396 }
+    },
+    {
+      "name": "1080p source bitrate < 6 Mbps?",
+      "sourceRepo": "Community",
+      "pluginName": "checkOverallBitrate",
+      "version": "1.0.0",
+      "inputsDB": { "unit": "bps", "lessThan": "6000000" },
+      "fpEnabled": true,
+      "id": "bitrate1080",
+      "position": { "x": 1176, "y": 0 }
+    },
+    {
+      "name": "Skip: source resolution above 1080p",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "highResolutionEnd",
+      "position": { "x": 1176, "y": 216 }
+    },
+    {
+      "name": "Skip: source bitrate below its resolution gate",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "lowBitrateEnd",
+      "position": { "x": 1416, "y": 324 }
+    },
+    {
+      "name": "Begin QSV command",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandStart",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "begin",
+      "position": { "x": 1416, "y": 108 }
+    },
+    {
+      "name": "HEVC QSV encoder",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandSetVideoEncoder",
+      "version": "1.0.0",
+      "inputsDB": {
+        "outputCodec": "hevc",
+        "hardwareType": "qsv",
+        "hardwareEncoding": "true",
+        "hardwareDecoding": "true",
+        "forceEncoding": "true",
+        "ffmpegPreset": "medium",
+        "ffmpegPresetEnabled": "true",
+        "ffmpegQuality": "21",
+        "ffmpegQualityEnabled": "true"
+      },
+      "fpEnabled": true,
+      "id": "encoder",
+      "position": { "x": 1656, "y": 108 }
+    },
+    {
+      "name": "QSV: film tuning and look-ahead",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandCustomArguments",
+      "version": "1.0.0",
+      "inputsDB": {
+        "inputArguments": "",
+        "outputArguments": "-tune film -look_ahead 1"
+      },
+      "fpEnabled": true,
+      "id": "qsvTuning",
+      "position": { "x": 1896, "y": 108 }
+    },
+    {
+      "name": "10-bit video",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommand10BitVideo",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "main10",
+      "position": { "x": 2136, "y": 108 }
+    },
+    {
+      "name": "Convert text subtitles to SRT (never burn in)",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandCustomArguments",
+      "version": "1.0.0",
+      "inputsDB": { "inputArguments": "", "outputArguments": "-c:s srt" },
+      "fpEnabled": true,
+      "id": "subToSrt",
+      "position": { "x": 2376, "y": -72 }
+    },
+    {
+      "name": "Set container: MKV (copy compatible subtitles)",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandSetContainer",
+      "version": "1.0.0",
+      "inputsDB": { "container": "mkv", "forceConform": "false" },
+      "fpEnabled": true,
+      "id": "mkvCopy",
+      "position": { "x": 2136, "y": 12 }
+    },
+    {
+      "name": "Remove data streams",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandRemoveDataStreams",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "removeData",
+      "position": { "x": 2376, "y": 108 }
+    },
+    {
+      "name": "Remove image streams",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandRemoveStreamByProperty",
+      "version": "1.0.0",
+      "inputsDB": { "valuesToRemove": "png,mjpeg,bmp" },
+      "fpEnabled": true,
+      "id": "removeImages",
+      "position": { "x": 2616, "y": 108 }
+    },
+    {
+      "name": "Execute",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandExecute",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "execute",
+      "position": { "x": 2856, "y": 108 }
+    },
+    {
+      "name": "Validate output size",
+      "sourceRepo": "Community",
+      "pluginName": "compareFileSizeRatio",
+      "version": "2.0.0",
+      "inputsDB": { "greaterThan": "15", "lessThan": "105" },
+      "fpEnabled": true,
+      "id": "sizeCheck",
+      "position": { "x": 3096, "y": 108 }
+    },
+    {
+      "name": "Validate output duration",
+      "sourceRepo": "Community",
+      "pluginName": "compareFileDurationRatio",
+      "version": "1.0.0",
+      "inputsDB": { "greaterThan": "95", "lessThan": "102" },
+      "fpEnabled": true,
+      "id": "durationCheck",
+      "position": { "x": 3336, "y": 108 }
+    },
+    {
+      "name": "Success: original replaced after validation",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "success",
+      "position": { "x": 3816, "y": 108 }
+    },
+    {
+      "name": "Replace original file after validation",
+      "sourceRepo": "Community",
+      "pluginName": "replaceOriginalFile",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "replaceOriginal",
+      "position": { "x": 3576, "y": 108 }
+    },
+    {
+      "name": "Rejected — keep original",
+      "sourceRepo": "Community",
+      "pluginName": "setWorkingFile",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "reject",
+      "position": { "x": 3336, "y": 252 }
+    }
+  ],
+  "flowEdges": [
+    { "source": "input", "sourceHandle": "1", "target": "hdrGate", "targetHandle": null, "id": "e1" },
+    { "source": "hdrGate", "sourceHandle": "1", "target": "hdrEnd", "targetHandle": null, "id": "e2" },
+    { "source": "hdrGate", "sourceHandle": "2", "target": "qsvCheck", "targetHandle": null, "id": "e3" },
+    { "source": "qsvCheck", "sourceHandle": "1", "target": "hevcCheck", "targetHandle": null, "id": "e4" },
+    { "source": "qsvCheck", "sourceHandle": "2", "target": "qsvEnd", "targetHandle": null, "id": "e5" },
+    { "source": "hevcCheck", "sourceHandle": "1", "target": "mkvCheck", "targetHandle": null, "id": "e6" },
+    { "source": "hevcCheck", "sourceHandle": "2", "target": "resolutionGate", "targetHandle": null, "id": "e7" },
+    { "source": "resolutionGate", "sourceHandle": "1", "target": "smallMkvCheck", "targetHandle": null, "id": "e7h1" },
+    { "source": "resolutionGate", "sourceHandle": "2", "target": "smallMkvCheck", "targetHandle": null, "id": "e7h2" },
+    { "source": "resolutionGate", "sourceHandle": "3", "target": "smallMkvCheck", "targetHandle": null, "id": "e7h3" },
+    { "source": "resolutionGate", "sourceHandle": "4", "target": "bitrate1080", "targetHandle": null, "id": "e7h4" },
+    { "source": "resolutionGate", "sourceHandle": "5", "target": "highResolutionEnd", "targetHandle": null, "id": "e7h5" },
+    { "source": "resolutionGate", "sourceHandle": "6", "target": "highResolutionEnd", "targetHandle": null, "id": "e7h6" },
+    { "source": "resolutionGate", "sourceHandle": "7", "target": "highResolutionEnd", "targetHandle": null, "id": "e7h7" },
+    { "source": "resolutionGate", "sourceHandle": "8", "target": "highResolutionEnd", "targetHandle": null, "id": "e7h8" },
+    { "source": "resolutionGate", "sourceHandle": "9", "target": "highResolutionEnd", "targetHandle": null, "id": "e7h9" },
+    { "source": "bitrate1080", "sourceHandle": "1", "target": "lowBitrateEnd", "targetHandle": null, "id": "e7i1" },
+    { "source": "bitrate1080", "sourceHandle": "2", "target": "begin", "targetHandle": null, "id": "e7j1" },
+    { "source": "mkvCheck", "sourceHandle": "1", "target": "hevcMkvEnd", "targetHandle": null, "id": "e7a" },
+    { "source": "mkvCheck", "sourceHandle": "2", "target": "remuxBegin", "targetHandle": null, "id": "e7b" },
+    { "source": "smallMkvCheck", "sourceHandle": "1", "target": "smallMkvEnd", "targetHandle": null, "id": "e7s1" },
+    { "source": "smallMkvCheck", "sourceHandle": "2", "target": "remuxBegin", "targetHandle": null, "id": "e7s2" },
+    { "source": "remuxBegin", "sourceHandle": "1", "target": "remuxSubtitleCheck", "targetHandle": null, "id": "e7c" },
+    { "source": "remuxSubtitleCheck", "sourceHandle": "1", "target": "bitmapSubtitleCheck", "targetHandle": null, "id": "e7d" },
+    { "source": "remuxSubtitleCheck", "sourceHandle": "2", "target": "mkvCopy", "targetHandle": null, "id": "e7e" },
+    { "source": "bitmapSubtitleCheck", "sourceHandle": "1", "target": "mixedSubtitleEnd", "targetHandle": null, "id": "e7f" },
+    { "source": "bitmapSubtitleCheck", "sourceHandle": "2", "target": "mkvText", "targetHandle": null, "id": "e7g" },
+    { "source": "mkvText", "sourceHandle": "1", "target": "subToSrt", "targetHandle": null, "id": "e7t" },
+    { "source": "subToSrt", "sourceHandle": "1", "target": "removeData", "targetHandle": null, "id": "e7u" },
+    { "source": "mkvCopy", "sourceHandle": "1", "target": "removeData", "targetHandle": null, "id": "e7v" },
+    { "source": "begin", "sourceHandle": "1", "target": "encoder", "targetHandle": null, "id": "e8" },
+    { "source": "encoder", "sourceHandle": "1", "target": "qsvTuning", "targetHandle": null, "id": "e9" },
+    { "source": "qsvTuning", "sourceHandle": "1", "target": "main10", "targetHandle": null, "id": "e9a" },
+    { "source": "main10", "sourceHandle": "1", "target": "remuxSubtitleCheck", "targetHandle": null, "id": "e10" },
+    { "source": "removeData", "sourceHandle": "1", "target": "removeImages", "targetHandle": null, "id": "e12" },
+    { "source": "removeImages", "sourceHandle": "1", "target": "execute", "targetHandle": null, "id": "e13" },
+    { "source": "execute", "sourceHandle": "1", "target": "sizeCheck", "targetHandle": null, "id": "e14" },
+    { "source": "sizeCheck", "sourceHandle": "1", "target": "durationCheck", "targetHandle": null, "id": "e15" },
+    { "source": "sizeCheck", "sourceHandle": "2", "target": "reject", "targetHandle": null, "id": "e16" },
+    { "source": "sizeCheck", "sourceHandle": "3", "target": "reject", "targetHandle": null, "id": "e17" },
+    { "source": "durationCheck", "sourceHandle": "1", "target": "replaceOriginal", "targetHandle": null, "id": "e18" },
+    { "source": "durationCheck", "sourceHandle": "2", "target": "reject", "targetHandle": null, "id": "e19" },
+    { "source": "durationCheck", "sourceHandle": "3", "target": "reject", "targetHandle": null, "id": "e20" },
+    { "source": "replaceOriginal", "sourceHandle": "1", "target": "success", "targetHandle": null, "id": "e21" }
+  ]
+}
